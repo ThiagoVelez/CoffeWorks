@@ -1,13 +1,16 @@
 // Herramientas de CoffeeConvert: qué aceptan, sus opciones y cómo producen los archivos.
 
 import { csvToBlocks, htmlToBlocks, markdownToBlocks, textToBlocks } from "./blocks";
-import { blocksToPdf, compressBasic, imagesToPdf, mergePdfs, numberPages, reorderPages, rotatePages, splitPdf, watermark } from "./organize";
+import { blocksToPdf, imagesToPdf, mergePdfs, numberPages, reorderPages, rotatePages, splitPdf, watermark } from "./organize";
 import { pdfToDocx, pdfToPptx, pdfToText, pdfToXlsx } from "./office";
 import { canvasBytes, openPdf, readPages, renderPage } from "./pdfReader";
 import { toEmbeddable } from "./media";
 import { ocrImage, officeToPdf } from "./native";
 import { outputName, parseRanges } from "./ranges";
 import { DOC_GROUPS, DOC_TOOLS } from "./docTools";
+import { ACEPTA, comprimirArchivo, parseLimite, type Informe } from "./compress";
+import { browserCodec } from "./compress/codec";
+import { ULTIMO } from "./compress/ladder";
 
 export interface InputFile {
   name: string;
@@ -17,9 +20,11 @@ export interface InputFile {
 export interface OutputFile {
   name: string;
   bytes: Uint8Array;
+  /** Solo al comprimir: antes/después, límite y avisos. */
+  informe?: Informe;
 }
 
-export type Group = "desde" | "hacia" | "latex" | "markdown" | "organizar" | "ocr";
+export type Group = "comprimir" | "desde" | "hacia" | "latex" | "markdown" | "organizar" | "ocr";
 
 export interface OptionDef {
   id: string;
@@ -48,6 +53,7 @@ export interface Tool {
 }
 
 export const GROUPS: { id: Group; title: string }[] = [
+  { id: "comprimir", title: "Comprimir" },
   { id: "desde", title: "Convertir desde PDF" },
   { id: "hacia", title: "Convertir a PDF" },
   ...DOC_GROUPS,
@@ -244,23 +250,24 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "compress",
-    group: "organizar",
-    title: "Comprimir PDF",
-    description: "Básica: sin perder calidad. Fuerte: las páginas pasan a imagen JPG (el texto deja de poder seleccionarse).",
-    accepts: ["pdf"],
+    group: "comprimir",
+    title: "Comprimir archivos",
+    description: "Deja PDF, Word, PowerPoint, Excel y fotos por debajo del límite de tu plataforma, sin que se note la diferencia.",
+    accepts: ACEPTA,
     multiple: true,
-    options: [{ id: "level", label: "Nivel", kind: "select", default: "basic", choices: [{ value: "basic", label: "Básica (sin perder calidad)" }, { value: "strong", label: "Fuerte (páginas como imagen)" }] }],
-    run: (files, o, p) =>
-      eachPdf(files, p, async (f, step) => {
-        if (o.level !== "strong") return [{ name: outputName(f.name, "pdf"), bytes: await compressBasic(f.bytes) }];
-        const doc = await openPdf(f.bytes);
-        const imgs = [];
-        for (let n = 1; n <= doc.numPages; n++) {
-          imgs.push({ bytes: await canvasBytes(await renderPage(doc, n, 1.5), "image/jpeg", 0.7), type: "jpg" as const });
-          step(n / doc.numPages);
-        }
-        return [{ name: outputName(f.name, "pdf"), bytes: await imagesToPdf(imgs, "image") }];
-      }),
+    options: [{ id: "limit", label: "Límite por archivo (MB)", kind: "number", default: "", placeholder: "Vacío: lo más liviano sin que se note" }],
+    run: async (files, o, p) => {
+      const limite = parseLimite(o.limit ?? "");
+      const out: OutputFile[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        p(i / files.length, f.name);
+        const r = await comprimirArchivo(f, limite, o.mas === "1", browserCodec, (s) => p((i + s / (ULTIMO + 1)) / files.length, f.name));
+        out.push(r);
+      }
+      p(1, "");
+      return out;
+    },
   },
   {
     id: "number",

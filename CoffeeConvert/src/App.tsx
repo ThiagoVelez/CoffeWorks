@@ -39,6 +39,7 @@ import { ThemeSwitch } from "./theme/ThemeSwitch";
 import { appWindow, getLaunchArgs, isTauri, readFileBytes, saveFileAs, baseName } from "./services/desktop";
 import { GROUPS, TOOLS, accepts, toolById, type InputFile, type OutputFile, type Tool } from "./convert/tools";
 import { addonStatus, installAddon } from "./convert/native";
+import { mbLimite, peso, type Informe } from "./convert/compress";
 
 const ACCENT = "#0f8b8d";
 
@@ -231,13 +232,13 @@ const ToolView: React.FC<{ tool: Tool; initial: InputFile[]; onBack: () => void 
     return false;
   };
 
-  const run = async () => {
+  const run = async (extra: Record<string, string> = {}) => {
     setError(null);
     setResults([]);
     if (!(await ensureAddon())) return;
     setBusy({ fraction: 0, label: "" });
     try {
-      const out = await tool.run(files, opts, (fraction, label) => setBusy({ fraction, label }));
+      const out = await tool.run(files, { ...opts, ...extra }, (fraction, label) => setBusy({ fraction, label }));
       setResults(out);
       toast(out.length === 1 ? "Listo: 1 archivo" : `Listo: ${out.length} archivos`);
     } catch (e) {
@@ -345,7 +346,7 @@ const ToolView: React.FC<{ tool: Tool; initial: InputFile[]; onBack: () => void 
                   ))}
                 </select>
               ) : (
-                <input value={opts[o.id]} placeholder={o.placeholder} onChange={(e) => setOpts({ ...opts, [o.id]: e.target.value })} className="h-9 rounded-lg border border-[#c5d6d6] bg-white px-2 text-sm" data-option={o.id} />
+                <input value={opts[o.id]} placeholder={o.placeholder} inputMode={o.kind === "number" ? "decimal" : undefined} onChange={(e) => setOpts({ ...opts, [o.id]: e.target.value })} className="h-9 rounded-lg border border-[#c5d6d6] bg-white px-2 text-sm" data-option={o.id} />
               )}
             </label>
           ))}
@@ -355,7 +356,7 @@ const ToolView: React.FC<{ tool: Tool; initial: InputFile[]; onBack: () => void 
       <div className="flex items-center gap-3">
         <button type="button" disabled={!!busy || !files.length || tooFew} onClick={() => void run()} className="h-11 px-6 rounded-xl text-white font-semibold disabled:opacity-40 flex items-center gap-2" style={{ background: ACCENT }} data-run>
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Icon size={16} />}
-          {busy ? "Convirtiendo…" : tool.group === "organizar" ? "Aplicar" : "Convertir"}
+          {tool.group === "comprimir" ? (busy ? "Comprimiendo…" : "Comprimir") : busy ? "Convirtiendo…" : tool.group === "organizar" ? "Aplicar" : "Convertir"}
         </button>
         {tooFew && files.length > 0 && <span className="text-xs text-[#5d7072]">Añade al menos {tool.min} archivos.</span>}
         {busy && (
@@ -385,17 +386,49 @@ const ToolView: React.FC<{ tool: Tool; initial: InputFile[]; onBack: () => void 
             )}
           </div>
           {results.map((r, i) => (
-            <div key={`${r.name}-${i}`} className="flex items-center gap-2 px-3 h-11 rounded-xl bg-white border border-[#dbe5e5] text-sm">
-              <FileText size={15} style={{ color: ACCENT }} />
-              <span className="flex-1 truncate">{r.name}</span>
-              <span className="text-xs text-[#5d7072]">{sizeText(r.bytes.length)}</span>
-              <button type="button" onClick={() => void saveOne(r)} className="flex items-center gap-1 px-3 h-8 rounded-lg text-white text-xs font-semibold" style={{ background: ACCENT }} data-save>
-                <Download size={13} /> Guardar
-              </button>
+            <div key={`${r.name}-${i}`} className="flex flex-col gap-1 px-3 py-2 rounded-xl bg-white border border-[#dbe5e5] text-sm">
+              <div className="flex items-center gap-2 min-h-7">
+                <FileText size={15} style={{ color: ACCENT }} />
+                <span className="flex-1 truncate" data-nombre>
+                  {r.name}
+                </span>
+                {!r.informe && <span className="text-xs text-[#5d7072]">{sizeText(r.bytes.length)}</span>}
+                <button type="button" onClick={() => void saveOne(r)} className="flex items-center gap-1 px-3 h-8 rounded-lg text-white text-xs font-semibold" style={{ background: ACCENT }} data-save>
+                  <Download size={13} /> Guardar
+                </button>
+              </div>
+              {r.informe && <InformeView informe={r.informe} />}
             </div>
           ))}
+          {results.some((r) => r.informe?.puedeMas) && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <span className="flex-1 min-w-[14rem]">Sin perder calidad visible no se pudo llegar a tu límite. Puedes comprimir más: las fotos se verán un poco menos nítidas, el texto no cambia.</span>
+              <button type="button" disabled={!!busy} onClick={() => void run({ mas: "1" })} className="h-9 px-4 rounded-lg bg-amber-600 text-white text-xs font-semibold disabled:opacity-40" data-mas>
+                Comprimir más (se notará un poco)
+              </button>
+            </div>
+          )}
         </div>
       )}
+    </div>
+  );
+};
+
+const InformeView: React.FC<{ informe: Informe }> = ({ informe: f }) => {
+  const ahorro = f.antes > 0 ? Math.round((1 - f.despues / f.antes) * 100) : 0;
+  const estado =
+    f.limite === null ? (ahorro > 0 ? `${ahorro} % menos` : "") : f.cabe ? `cabe en ${mbLimite(f.limite)} ✓` : `quedó por encima: tu límite es ${mbLimite(f.limite)}`;
+  return (
+    <div className="pl-6 flex flex-col gap-0.5 text-xs" data-informe data-despues={f.despues} data-cabe={f.cabe ? "1" : "0"}>
+      <span className={f.cabe ? "text-[#0b6b6d]" : "text-amber-800"}>
+        {peso(f.antes)} → <b>{peso(f.despues)}</b>
+        {estado && ` · ${estado}`}
+      </span>
+      {f.avisos.map((a) => (
+        <span key={a} className="text-[#5d7072]">
+          {a}
+        </span>
+      ))}
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
-import { comprimirArchivo, parseLimite } from "./index";
+import { comprimirArchivo, mbLimite, parseLimite, peso } from "./index";
 import { compressPdf } from "./pdf";
 import { STEPS, PISO } from "./ladder";
 import { fotoRuido, nodeCodec } from "./nodeCodec";
@@ -79,4 +79,12 @@ test("una foto PNG suelta pasa a .jpg", async () => {
   const r = await comprimirArchivo({ name: "foto.png", bytes }, null, false, nodeCodec);
   assert.equal(r.name, "foto.jpg");
   assert.ok(r.bytes.length < bytes.length);
+});
+
+test("peso y límite se escriben como los muestran las plataformas", () => {
+  assert.equal(peso(40_400), "40 KB");
+  assert.equal(peso(12_440_000), "12,4 MB");
+  assert.equal(mbLimite(1_000_000), "1 MB");
+  assert.equal(mbLimite(50_000), "0,05 MB");
+  assert.equal(mbLimite(5_500_000), "5,5 MB");
 });

@@ -9,7 +9,12 @@ import { PISO, STEPS, ULTIMO } from "./ladder";
 import { compressZip } from "./office";
 import { compressPdf } from "./pdf";
 
-export { mb } from "./office";
+import { mb } from "./office";
+
+/** Peso para el informe: KB por debajo de 1 MB; si no, MB con un decimal (1 MB = 1 000 000 B). */
+export const peso = (n: number) => (n < 1e6 ? `${Math.round(n / 1e3)} KB` : mb(n));
+/** El límite tal como lo escribió el usuario: hasta dos decimales, sin ceros de sobra. */
+export const mbLimite = (n: number) => `${String(Math.round((n / 1e6) * 100) / 100).replace(".", ",")} MB`;
 
 export interface Informe {
   antes: number;

@@ -1,5 +1,5 @@
 // Organizar PDF y crear PDF (pdf-lib): unir, dividir, rotar, reordenar, numerar, marca de
-// agua, compresión básica, imágenes a PDF y maquetado de bloques de texto.
+// agua, imágenes a PDF y maquetado de bloques de texto.
 
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { winAnsiSafe, wrapText, type Block } from "./blocks";
@@ -78,12 +78,6 @@ export async function watermark(bytes: Uint8Array, text: string, opacity = 0.18)
 }
 
 /** Reescribe el PDF con flujos de objetos comprimidos (no toca la calidad). */
-export async function compressBasic(bytes: Uint8Array): Promise<Uint8Array> {
-  const d = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  d.setProducer("CoffeeConvert");
-  return d.save({ useObjectStreams: true });
-}
-
 export interface ImageInput {
   bytes: Uint8Array;
   type: "png" | "jpg";
