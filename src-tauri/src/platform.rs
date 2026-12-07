@@ -378,13 +378,23 @@ pub fn register_file_type(
     exe: &Path,
     claim_default: bool,
 ) {
+    // Apps sin tipo de archivo propio (CoffeeMusicDownload)
+    if extension.is_empty() {
+        return;
+    }
     imp::register_file_type(app_name, extension, description, exe, claim_default);
 }
 
 pub fn unregister_file_type(app_name: &str, extension: &str) {
+    if extension.is_empty() {
+        return;
+    }
     imp::unregister_file_type(app_name, extension);
 }
 
 pub fn remove_legacy(legacy_app: &str, extension: &str) {
+    if extension.is_empty() {
+        return;
+    }
     imp::remove_legacy(legacy_app, extension);
 }

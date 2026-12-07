@@ -180,6 +180,15 @@ pub async fn core_videos_dir() -> String {
         .unwrap_or_default()
 }
 
+/// Carpeta de música del usuario (destino predeterminado de CoffeeMusicDownload).
+#[tauri::command]
+pub async fn core_music_dir() -> String {
+    dirs::audio_dir()
+        .or_else(dirs::home_dir)
+        .map(|p| crate::display_path(&p))
+        .unwrap_or_default()
+}
+
 /// Ruta en la carpeta temporal del sistema (archivos intermedios de una exportación).
 #[tauri::command]
 pub async fn core_temp_path(name: String) -> String {

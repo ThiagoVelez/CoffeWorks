@@ -27,6 +27,7 @@ export const THEMED_APPS = {
   CoffeeDrawTeam: "light",
   CoffeeLatex: "light",
   CoffeeQR: "light",
+  CoffeeMusicDownload: "light",
   CoffeePage: "light",
   CoffeeDataBase: "light",
   CoffeeUIUX: "light",

@@ -30,11 +30,12 @@ members = [
   "CoffeeDrawTeam/src-tauri",
   "CoffeeLatex/src-tauri",
   "CoffeeQR/src-tauri",
+  "CoffeeMusicDownload/src-tauri",
   "CoffeePuppet/src-tauri",
 ]
 
 [workspace.package]
-version = "2.19.0"
+version = "2.20.0"
 authors = ["CoffeeWorks OpenSource Team"]
 edition = "2021"
 
