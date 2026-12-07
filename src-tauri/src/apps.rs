@@ -252,6 +252,23 @@ pub const CATALOG: &[CatalogApp] = &[
         claim_default: true,
     },
     CatalogApp {
+        id: "coffeemusicdownload",
+        aliases: &[],
+        name: "CoffeeMusicDownload",
+        stem: "CoffeeMusicDownload",
+        subtitle: "Descarga música y videos para escucharlos sin internet",
+        description: "Pega el enlace de una canción, un video o una playlist de YouTube y descárgalos en MP3, M4A o MP4 con su carátula. Las playlists van a su propia carpeta con las canciones numeradas; cola con progreso, cancelar y reintentar. Necesita internet y el complemento «Motor de descargas yt-dlp».",
+        version: "v1.0",
+        color_badge: "live",
+        icon_name: "music",
+        icon_url: "/icons/CoffeeMusicDownload.ico",
+        category: "Multimedia",
+        // Sin tipo de archivo propio: no abre documentos.
+        file_type: ("", ""),
+        extra_extensions: &[],
+        claim_default: false,
+    },
+    CatalogApp {
         id: "coffeeuiux",
         aliases: &[],
         name: "CoffeeUI/UX",
@@ -484,7 +501,8 @@ pub fn app_for_document(app_id: &str, file_name: &str) -> Option<&'static Catalo
         .unwrap_or("")
         .to_ascii_lowercase();
     CATALOG.iter().find(|app| {
-        app.file_type.0 == extension || app.extra_extensions.contains(&extension.as_str())
+        (!app.file_type.0.is_empty() && app.file_type.0 == extension)
+            || app.extra_extensions.contains(&extension.as_str())
     })
 }
 
@@ -786,4 +804,18 @@ pub fn launch(id: &str, file: Option<&str>, new_title: Option<&str>) -> Result<S
         .map_err(|e| format!("No se pudo iniciar {}: {e}", app.name))?;
 
     Ok(format!("{} iniciada", app.name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn coffeemusicdownload_es_multimedia_y_no_abre_archivos() {
+        let app = find_app("coffeemusicdownload").expect("en el catálogo");
+        assert_eq!(app.category, "Multimedia");
+        assert_eq!(app.file_type.0, "", "no tiene tipo de archivo propio");
+        // Un archivo sin extensión no debe ir a la app que no tiene tipo de archivo
+        assert!(app_for_document("", "LEEME").is_none());
+    }
 }

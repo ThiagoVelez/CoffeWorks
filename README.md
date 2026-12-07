@@ -17,6 +17,7 @@ Suite ofimática de escritorio para Windows, de código abierto y sin conexión.
 | **CoffeeDataBase** | Bases de datos | `.cdb` (SQLite) | SQLite (`.db`, `.sqlite`); importa Excel, CSV y `.accdb`/`.mdb` | Excel, CSV, script SQL, informes, Access (`.accdb`/`.mdb`, con complemento) |
 | **CoffeeEdit** *(Multimedia)* | Editor de video | `.ccm` | Video (MP4, WebM, MOV, MKV), audio e imágenes | Video MP4/WebM |
 | **CoffeeLive** *(Multimedia)* | Grabación y transmisión en directo | `.clv` | Pantalla, cámara, imágenes y videos como fuentes | Grabaciones MP4/WebM, transmisión RTMP/SRT |
+| **CoffeeMusicDownload** *(Multimedia)* | Descarga canciones, playlists y videos de YouTube para escucharlos sin internet (necesita internet para descargar) | — | Enlaces de YouTube | MP3, M4A, MP4 |
 | **CoffeeUI/UX** *(Desarrollador)* | Diseño de interfaces y prototipos | `.cux` | Diseños; imágenes para insertar | PNG, JPG, SVG, PDF, HTML/CSS |
 | **CoffeeUML** *(Desarrollador)* | Modelado UML y diagramas | `.cuml` | Modelos; scripts SQL (`CREATE TABLE`) | PNG, SVG, PDF, Java, C#, TypeScript, Python, SQL, Mermaid, PlantUML |
 | **CoffeePhoto** *(Ilustración)* | Edición de imágenes y retoque | `.cph` | PNG, JPG, WebP, BMP, GIF; RAW (con complemento) | PNG, JPG, WebP, PDF, capas en ZIP |
@@ -97,6 +98,7 @@ El Launcher tiene dos secciones más en la barra lateral:
   - *IA generativa* (CoffeePhoto, sin descarga): relleno generativo de una selección y «Generar imagen» como capa nueva, con un servicio compatible con la API de imágenes de OpenAI y la clave del usuario (se guarda solo en el equipo). Sin el complemento, CoffeePhoto ya trae *Relleno según el contenido*, que funciona sin internet.
   - *Modelado libre de CoffeeAnimate3D* (sin descarga): piezas de tipo *Malla* para formas orgánicas, con edición de vértices, aristas y caras, simetría en X y suavizado (ver CoffeeAnimate3D más abajo).
   - *Render de CoffeeAnimate3D* (sin descarga): *Ver › Render* con sol y cielo, sombras, oclusión ambiental, fondo de color o transparente, imágenes de hasta 3840×2160 y una vuelta de 360° en WebM o GIF.
+  - *Motor de descargas yt-dlp* (CoffeeMusicDownload, ~18 MB): descarga el audio o el video de YouTube; con FFmpeg guarda MP3, M4A o MP4 con carátula. Se descarga directo de las publicaciones oficiales de yt-dlp (también en Linux) y la app lo actualiza al abrirse.
   - *Motor de conversión (LibreOffice)* (CoffeeConvert): pasa a PDF documentos de Word, Excel, PowerPoint, OpenDocument, RTF y EPUB con su formato. En Linux se instala con apt; en Windows se usa el LibreOffice instalado en el equipo (se detecta solo).
   - *Pack de piezas para CoffeeAnimate3D* (~35 KB): 23 piezas con el estilo de SurvivalForest (árboles, plantas, rocas, bloques y muebles) para insertar con *Ver › Piezas* (código en `addons/coffee-ca3d-piezas`, generado desde `CoffeeAnimate3D/src/pieces.ts`).
   - *Revelado RAW* (CoffeeLens y CoffeePhoto, ~4 MB): abre los RAW de casi cualquier cámara con [LibRaw](https://www.libraw.org) (código en `addons/coffee-raw`).
@@ -162,7 +164,7 @@ npm install
 npm run dev:all
 ```
 
-Antes de la primera vez, instala también las dependencias de cada aplicación (`npm install` dentro de `CoffeeDoc`, `CoffeeCalc`, `CoffeeView`, `CoffeePDF`, `CoffeePage`, `CoffeeBooks`, `CoffeeDataBase`, `CoffeeEdit`, `CoffeeLive`, `CoffeeUIUX`, `CoffeeUML`, `CoffeePhoto`, `CoffeeVector`, `CoffeePaint`, `CoffeeLens`, `CoffeeMotion`, `CoffeeSound`, `CoffeeEncoder`, `CoffeeAnimate`, `CoffeePuppet`, `CoffeeAnimate3D`, `CoffeeConvert`, `CoffeeDrawTeam`, `CoffeeLatex` y `CoffeeQR`). Los servidores quedan en:
+Antes de la primera vez, instala también las dependencias de cada aplicación (`npm install` dentro de `CoffeeDoc`, `CoffeeCalc`, `CoffeeView`, `CoffeePDF`, `CoffeePage`, `CoffeeBooks`, `CoffeeDataBase`, `CoffeeEdit`, `CoffeeLive`, `CoffeeUIUX`, `CoffeeUML`, `CoffeePhoto`, `CoffeeVector`, `CoffeePaint`, `CoffeeLens`, `CoffeeMotion`, `CoffeeSound`, `CoffeeEncoder`, `CoffeeAnimate`, `CoffeePuppet`, `CoffeeAnimate3D`, `CoffeeConvert`, `CoffeeDrawTeam`, `CoffeeLatex`, `CoffeeQR` y `CoffeeMusicDownload`). Los servidores quedan en:
 
 | Aplicación | Launcher | CoffeeDoc | CoffeeCalc | CoffeeView | CoffeePDF | CoffeePage | CoffeeEdit | CoffeeLive | CoffeeDataBase |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -180,9 +182,9 @@ Antes de la primera vez, instala también las dependencias de cada aplicación (
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Puerto | 1440 | 1441 | 1442 | 1443 | 1444 |
 
-| Aplicación | CoffeeQR |
-| :--- | :--- |
-| Puerto | 1445 |
+| Aplicación | CoffeeQR | CoffeeMusicDownload |
+| :--- | :--- | :--- |
+| Puerto | 1445 | 1446 |
 
 En el navegador los documentos se guardan en `localStorage` y el Launcher abre las aplicaciones en pestañas; en el ejecutable se usan archivos reales y ventanas nativas.
 
@@ -225,6 +227,7 @@ CoffeeWorks/
 ├── CoffeeDrawTeam/          Tablero en equipo (src/ + src-tauri/ con la red WebRTC)
 ├── CoffeeLatex/             Documentos con fórmulas en LaTeX y Markdown (src/ + src-tauri/)
 ├── CoffeeQR/                Códigos QR llamativos que se leen (src/ + src-tauri/)
+├── CoffeeMusicDownload/     Descarga de música y videos de YouTube (src/ + src-tauri/)
 ├── crates/coffee-core/      Código Rust compartido: bóveda, recientes, archivos, diálogos, complementos y diccionarios
 ├── shared/spell/            Corrector ortográfico compartido (se copia a cada app con scripts/sync-shared.mjs)
 ├── shared/studio/           Base de las apps de Ilustración: encabezado, controles oscuros, guardado, historial y complementos
@@ -270,9 +273,10 @@ También existen `--install-all` y `--uninstall-all`.
 
 **CoffeeConvert** (verde azulado) — convertir y organizar documentos, sin subir nada a internet:
 
+- *Comprimir*: PDF, Word, PowerPoint, Excel, OpenDocument y fotos (JPG, PNG, WebP) hasta el **límite por archivo que pida tu plataforma** (Classroom, Moodle, Teams…), escrito libremente en MB. Prueba de menos a más y entrega el primer paso que cabe: solo achica y recomprime las fotos de dentro hasta una resolución que se sigue viendo igual; el texto, las tablas y los dibujos no se tocan (en PDF el texto sigue nítido y seleccionable). Si no cabe sin pérdida visible lo dice y ofrece *Comprimir más (se notará un poco)*. Cada archivo muestra antes → después, si cabe, y avisa de videos o audios que no se pueden comprimir. Nunca entrega un archivo dañado ni más pesado que el original.
 - *Desde PDF*: a **PowerPoint** (editable: el texto en cajas sobre el diseño de la página, con sus colores, negritas y tamaños; o fiel, cada página como imagen), a **Word** (párrafos en orden de lectura, columna por columna, con títulos), a **Excel** (filas y columnas por posición), a imagen (PNG o JPG) y a texto.
 - *Hacia PDF*: imágenes (PNG, JPG, WebP, GIF, BMP, SVG), texto, Markdown, HTML y CSV maquetados en A4; y Word, Excel, PowerPoint, OpenDocument, RTF y EPUB con el complemento *Motor de conversión (LibreOffice)*.
-- *Organizar PDF*: unir, dividir por rangos («1-3, 5, 8-»), rotar, quitar o reordenar páginas, comprimir (básica o fuerte), numerar páginas y marca de agua.
+- *Organizar PDF*: unir, dividir por rangos («1-3, 5, 8-»), rotar, quitar o reordenar páginas, numerar páginas y marca de agua.
 - *OCR*: texto de PDF escaneados o fotos, con el complemento de revisión del PDF original (Tesseract).
 - *Desde LaTeX*: a PDF (complemento *Motor LaTeX*), a Word, a HTML y a Markdown (complemento *Pandoc*). Para un PDF con figuras, agrega el `.tex` y sus imágenes juntos.
 - *Desde Markdown*: a Word, a HTML y a LaTeX (complemento *Pandoc*); a PDF sigue en *Hacia PDF*.
@@ -300,6 +304,16 @@ También existen `--install-all` y `--uninstall-all`.
 - *Plantillas por negocio*: tienda de plantas, restaurante, cafetería (Wi-Fi), música o evento, ropa, veterinaria, consultorio, tecnología, fiesta y clásico.
 - *Descargar*: PNG de 512 a 4096 px con o sin fondo, SVG, PDF para imprimir al tamaño elegido y **hoja de stickers** A4 con el QR repetido.
 - Pruebas: `npm test` (cada forma, esquina, degradado, tema, logo y marco se dibuja y se lee con jsQR) y `npm run e2e` en el navegador, dentro de `CoffeeQR`.
+
+**CoffeeMusicDownload** (frambuesa, categoría *Multimedia*) — descarga canciones, playlists completas y videos de YouTube para tenerlos en el equipo y escucharlos sin internet (en eventos, proyectos o de viaje). Es la única app de la suite que necesita internet:
+
+- *Pegar y buscar*: pega el enlace de una canción, un video o una playlist; la app muestra el título y la lista de canciones para elegir cuáles bajar (las privadas o borradas se marcan y se saltan).
+- *Formato*: MP3 (128 a 320 kbps), M4A (calidad original) o MP4 (360p a 1080p), con título, artista y carátula dentro del archivo.
+- *Carpetas*: la música va a la carpeta *Música* y los videos a *Videos* (se puede cambiar); cada playlist va a su propia carpeta con las canciones numeradas en su orden.
+- *Cola*: una descarga a la vez con su barra de progreso, cancelar, reintentar y «Abrir carpeta». Los errores se explican en español (video privado, restringido por edad, sin internet, sin espacio…).
+- *Motor*: usa los complementos *Motor de descargas yt-dlp* y *Motor de video FFmpeg*, que la app ofrece instalar la primera vez; «Actualizar motor» lo pone al día cuando YouTube cambia.
+- Los servicios con protección anticopia (Spotify, Apple Music, Deezer, Tidal, Amazon Music) no se pueden descargar y la app lo explica. Descarga solo lo que tengas derecho a guardar.
+- Pruebas: `npm test` (argumentos de yt-dlp, progreso, playlists y mensajes de error) y `npm run e2e` en el navegador, dentro de `CoffeeMusicDownload`.
 
 **CoffeeDrawTeam** (mandarina, categoría *Equipos*) — tablero infinito para trabajos en grupo y lluvias de ideas, o para usar solo:
 

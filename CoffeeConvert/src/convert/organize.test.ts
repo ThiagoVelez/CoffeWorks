@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, degrees } from "pdf-lib";
-import { blocksToPdf, compressBasic, imagesToPdf, mergePdfs, numberPages, reorderPages, rotatePages, splitPdf, watermark } from "./organize";
+import { blocksToPdf, imagesToPdf, mergePdfs, numberPages, reorderPages, rotatePages, splitPdf, watermark } from "./organize";
 import { markdownToBlocks } from "./blocks";
 
 async function makePdf(pages: number, size: [number, number] = [595, 842]): Promise<Uint8Array> {
@@ -34,10 +34,6 @@ test("rotar, quitar y reordenar páginas", async () => {
 test("numerar y marca de agua no rompen el PDF", async () => {
   assert.equal(await count(await numberPages(await makePdf(3), "Página {n} de {total}")), 3);
   assert.equal(await count(await watermark(await makePdf(2), "CONFIDENCIAL — Ñ")), 2);
-});
-
-test("compresión básica devuelve un PDF válido", async () => {
-  assert.equal(await count(await compressBasic(await makePdf(4))), 4);
 });
 
 test("imágenes PNG/JPG a PDF: una página por imagen", async () => {

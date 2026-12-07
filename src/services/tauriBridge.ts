@@ -24,7 +24,7 @@ const FOCUS_KEY = "coffeeworks_focus_mode";
 const SHOW_GAMES_KEY = "coffeeworks_show_games";
 
 /** Puertos de los servidores de desarrollo de cada aplicación. */
-const DEV_PORTS: Record<string, number> = { coffeedoc: 1421, coffeebooks: 1440, coffeecalc: 1422, coffeeview: 1423, coffeepdf: 1424, coffeepage: 1425, coffeeedit: 1426, coffeelive: 1427, coffeedatabase: 1428, coffeeuiux: 1429, coffeeuml: 1430, coffeephoto: 1431, coffeevector: 1432, coffeepaint: 1433, coffeelens: 1434, coffeemotion: 1435, coffeesound: 1436, coffeeencoder: 1437, coffeeanimate: 1438, coffeepuppet: 1439, coffeeanimate3d: 1441, coffeeconvert: 1442, coffeedrawteam: 1443, coffeelatex: 1444, coffeeqr: 1445 };
+const DEV_PORTS: Record<string, number> = { coffeedoc: 1421, coffeebooks: 1440, coffeecalc: 1422, coffeeview: 1423, coffeepdf: 1424, coffeepage: 1425, coffeeedit: 1426, coffeelive: 1427, coffeedatabase: 1428, coffeeuiux: 1429, coffeeuml: 1430, coffeephoto: 1431, coffeevector: 1432, coffeepaint: 1433, coffeelens: 1434, coffeemotion: 1435, coffeesound: 1436, coffeeencoder: 1437, coffeeanimate: 1438, coffeepuppet: 1439, coffeeanimate3d: 1441, coffeeconvert: 1442, coffeedrawteam: 1443, coffeelatex: 1444, coffeeqr: 1445, coffeemusicdownload: 1446 };
 
 const ALIASES: Record<string, string> = { coffeesheet: "coffeecalc", coffeeslides: "coffeeview", coffeecams: "coffeeedit" };
 
@@ -86,11 +86,27 @@ const WEB_ADDONS: AddonInfo[] = [
     summary: "Codificación de video y audio: transmisión, cola de exportación y formatos MP4, MOV, MP3, FLAC...",
     description:
       "Codifica el video para Twitch, YouTube, Facebook o cualquier servidor RTMP/SRT, con aceleración NVIDIA NVENC, Intel Quick Sync o AMD AMF si el equipo la tiene. También es el motor de CoffeeEncoder (convertir a H.264, HEVC, ProRes, GIF...), de la exportación a MP4 de CoffeeEdit, CoffeeMotion y CoffeeAnimate, y de la exportación a MP3, OGG y FLAC de CoffeeSound.",
-    apps: ["coffeelive", "coffeeencoder", "coffeeedit", "coffeemotion", "coffeeanimate", "coffeesound"],
+    apps: ["coffeelive", "coffeeencoder", "coffeeedit", "coffeemotion", "coffeeanimate", "coffeesound", "coffeemusicdownload"],
     version: "7.x",
     download_size: "90 MB",
     publisher: "Proyecto FFmpeg",
     license: "GPL",
+    installed: false,
+    installed_bytes: 0,
+    can_install: false,
+    manual_hint: "Los complementos se instalan en la aplicación de escritorio de CoffeeWorks.",
+  },
+  {
+    id: "ytdlp",
+    name: "Motor de descargas yt-dlp",
+    summary: "Descarga canciones, playlists y videos de YouTube y otros sitios en CoffeeMusicDownload",
+    description:
+      "Motor de código abierto que descarga el audio o el video de YouTube y de cientos de sitios compatibles. CoffeeMusicDownload lo usa junto con FFmpeg para guardar MP3, M4A o MP4 con su carátula, y lo actualiza solo cuando YouTube cambia. Descarga solo lo que tengas derecho a guardar.",
+    apps: ["coffeemusicdownload"],
+    version: "Última",
+    download_size: "18 MB",
+    publisher: "Proyecto yt-dlp",
+    license: "Unlicense",
     installed: false,
     installed_bytes: 0,
     can_install: false,
@@ -291,6 +307,22 @@ const WEB_CATALOG: SuiteApp[] = [
     icon_name: "qr-code",
     icon_url: "/icons/CoffeeQR.ico",
     category: "Office",
+  },
+  {
+    id: "coffeemusicdownload",
+    name: "CoffeeMusicDownload",
+    subtitle: "Descarga música y videos para escucharlos sin internet",
+    description:
+      "Pega el enlace de una canción, un video o una playlist de YouTube y descárgalos en MP3, M4A o MP4 con su carátula. Las playlists van a su propia carpeta con las canciones numeradas; cola con progreso, cancelar y reintentar. Necesita internet y el complemento «Motor de descargas yt-dlp».",
+    version: "v1.0",
+    installed: true,
+    available: true,
+    size_mb: 0,
+    status: "",
+    color_badge: "live",
+    icon_name: "music",
+    icon_url: "/icons/CoffeeMusicDownload.ico",
+    category: "Multimedia",
   },
   {
     id: "coffeecalc",

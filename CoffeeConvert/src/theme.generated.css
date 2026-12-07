@@ -35,6 +35,7 @@ html[data-theme="dark"] .hover\:border-gray-400:not([data-paper] *):not([data-pa
 html[data-theme="dark"] .hover\:text-\[\#1f1f1f\]:not([data-paper] *):not([data-paper]):hover { color: hsl(0.0 0.0% 86.3%) !important; }
 html[data-theme="dark"] .hover\:text-black:not([data-paper] *):not([data-paper]):hover { color: hsl(0.0 0.0% 93.0%) !important; }
 html[data-theme="dark"] .text-\[\#0b57d0\]:not([data-paper] *):not([data-paper]) { color: hsl(216.9 90.0% 66.0%) !important; }
+html[data-theme="dark"] .text-\[\#0b6b6d\]:not([data-paper] *):not([data-paper]) { color: hsl(181.2 81.7% 66.0%) !important; }
 html[data-theme="dark"] .text-\[\#1d2b2c\]:not([data-paper] *):not([data-paper]) { color: hsl(184.0 6.2% 85.1%) !important; }
 html[data-theme="dark"] .text-\[\#1f1f1f\]:not([data-paper] *):not([data-paper]) { color: hsl(0.0 0.0% 86.3%) !important; }
 html[data-theme="dark"] .text-\[\#3d5153\]:not([data-paper] *):not([data-paper]) { color: hsl(185.5 4.6% 77.5%) !important; }

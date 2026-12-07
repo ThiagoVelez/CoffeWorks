@@ -56,7 +56,7 @@ pub const ADDONS: &[CatalogAddon] = &[
         name: "Motor de video FFmpeg",
         summary: "Codificación de video y audio: transmisión, cola de exportación y formatos MP4, MOV, MP3, FLAC...",
         description: "Codifica el video para Twitch, YouTube, Facebook o cualquier servidor RTMP/SRT, con aceleración NVIDIA NVENC, Intel Quick Sync o AMD AMF si el equipo la tiene. También es el motor de CoffeeEncoder (convertir a H.264, HEVC, ProRes, GIF...), de la exportación a MP4 de CoffeeEdit, CoffeeMotion y CoffeeAnimate, y de la exportación a MP3, OGG y FLAC de CoffeeSound.",
-        apps: &["coffeelive", "coffeeencoder", "coffeeedit", "coffeemotion", "coffeeanimate", "coffeesound"],
+        apps: &["coffeelive", "coffeeencoder", "coffeeedit", "coffeemotion", "coffeeanimate", "coffeesound", "coffeemusicdownload"],
         version: "7.x",
         download_size: "90 MB",
         publisher: "Proyecto FFmpeg",
@@ -67,6 +67,20 @@ pub const ADDONS: &[CatalogAddon] = &[
             "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
         ],
         manual_hint: "Instala ffmpeg con el gestor de paquetes del sistema: sudo apt install ffmpeg",
+    },
+    CatalogAddon {
+        id: "ytdlp",
+        name: "Motor de descargas yt-dlp",
+        summary: "Descarga canciones, playlists y videos de YouTube y otros sitios en CoffeeMusicDownload",
+        description: "Motor de código abierto que descarga el audio o el video de YouTube y de cientos de sitios compatibles. CoffeeMusicDownload lo usa junto con FFmpeg para guardar MP3, M4A o MP4 con su carátula, y lo actualiza solo cuando YouTube cambia. Descarga solo lo que tengas derecho a guardar.",
+        apps: &["coffeemusicdownload"],
+        version: "Última",
+        download_size: "18 MB",
+        publisher: "Proyecto yt-dlp",
+        license: "Unlicense",
+        executable: "yt-dlp",
+        downloads: &["https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"],
+        manual_hint: "Revisa la conexión a internet e inténtalo de nuevo.",
     },
     CatalogAddon {
         id: "pdfcheck",
@@ -343,6 +357,35 @@ pub fn addon_executable(id: &str) -> Option<PathBuf> {
     })
 }
 
+/// Complementos que son un ejecutable suelto (no un .zip): se descargan tal cual a su
+/// carpeta, también en Linux (la versión de apt de yt-dlp suele estar vieja).
+pub fn direct_binary(id: &str) -> Option<&'static str> {
+    match id {
+        "ytdlp" if cfg!(windows) => Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"),
+        "ytdlp" => Some("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"),
+        _ => None,
+    }
+}
+
+fn install_direct(addon: &CatalogAddon, url: &str) -> Result<AddonInfo, String> {
+    let dir = addons_dir().join(addon.id);
+    fs::create_dir_all(&dir).map_err(|e| format!("No se pudo preparar la carpeta: {e}"))?;
+    let target = dir.join(exe_name(addon.executable));
+    let partial = dir.join(format!("{}.part", exe_name(addon.executable)));
+    download_file(url, &partial).map_err(|e| {
+        let _ = fs::remove_file(&partial);
+        format!("No se pudo descargar «{}». Revisa la conexión a Internet e inténtalo de nuevo.\n{e}", addon.name)
+    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&partial, fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("No se pudo preparar «{}»: {e}", addon.name))?;
+    }
+    fs::rename(&partial, &target).map_err(|e| format!("No se pudo instalar «{}»: {e}", addon.name))?;
+    Ok(addon_info(addon))
+}
+
 /// Estado de un complemento para mostrarlo en la interfaz.
 #[derive(Debug, Clone, Serialize)]
 pub struct AddonInfo {
@@ -400,6 +443,7 @@ pub fn addon_info(addon: &CatalogAddon) -> AddonInfo {
             0
         },
         can_install: (cfg!(windows) && !addon.downloads.is_empty())
+            || direct_binary(addon.id).is_some()
             || addon.executable.is_empty()
             || is_data_file(addon.executable)
             || !linux_packages(addon.id).is_empty(),
@@ -565,6 +609,9 @@ pub fn install_addon(id: &str) -> Result<AddonInfo, String> {
         fs::write(dir.join(SERVICE_MARKER), addon.description)
             .map_err(|e| format!("No se pudo activar «{}»: {e}", addon.name))?;
         return Ok(addon_info(addon));
+    }
+    if let Some(url) = direct_binary(addon.id) {
+        return install_direct(addon, url);
     }
     // Programas que se usan ya instalados en Windows (LibreOffice): solo se comprueban.
     if cfg!(windows) && addon.downloads.is_empty() {
@@ -768,6 +815,22 @@ pub fn run_addon_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ytdlp_se_instala_como_binario_directo_y_se_puede_instalar() {
+        let a = find_addon("ytdlp").expect("ytdlp en el catálogo");
+        assert_eq!(a.executable, "yt-dlp");
+        assert!(a.apps.contains(&"coffeemusicdownload"));
+        let url = direct_binary("ytdlp").expect("binario directo");
+        assert!(url.starts_with("https://github.com/yt-dlp/yt-dlp/releases/latest/download/"));
+        if cfg!(windows) {
+            assert!(url.ends_with("/yt-dlp.exe"));
+        } else {
+            assert!(url.ends_with("/yt-dlp_linux"));
+        }
+        assert!(addon_info(a).can_install);
+        assert!(direct_binary("ffmpeg").is_none());
+    }
 
     #[test]
     fn powershell_no_hereda_las_rutas_de_modulos() {

@@ -137,6 +137,7 @@ export default defineConfig({
         "**/CoffeeDrawTeam/dist/**",
         "**/CoffeeLatex/dist/**",
         "**/CoffeeQR/dist/**",
+        "**/CoffeeMusicDownload/dist/**",
         "**/data/vault.json",
       ],
     },

@@ -32,6 +32,7 @@ import {
   Box as BoxIcon,
   ArrowLeftRight,
   Users,
+  Music,
 } from "lucide-react";
 import type { SuiteApp } from "../types";
 
@@ -149,6 +150,8 @@ export const AppGrid: React.FC<AppGridProps> = ({
         return ArrowLeftRight;
       case "users":
         return Users;
+      case "music":
+        return Music;
       default:
         return FileText;
     }
