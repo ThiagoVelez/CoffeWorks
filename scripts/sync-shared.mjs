@@ -23,10 +23,11 @@ for (const app of apps) {
   const target = path.join(root, app, "src", group);
   mkdirSync(target, { recursive: true });
   for (const file of readdirSync(source)) {
-    const content = `// ⚠ Copia de shared/${group}/${file}: edita el original y ejecuta node scripts/sync-shared.mjs\n${readFileSync(path.join(source, file), "utf8")}`;
+    const content = `// ⚠ Copia de shared/${group}/${file}: edita el original y ejecuta node scripts/sync-shared.mjs\n${readFileSync(path.join(source, file), "utf8").replace(/\r\n/g, "\n")}`;
     const dest = path.join(target, file);
     if (check) {
-      if (!existsSync(dest) || readFileSync(dest, "utf8") !== content) {
+      // En Windows git puede dejar los archivos con CRLF.
+      if (!existsSync(dest) || readFileSync(dest, "utf8").replace(/\r\n/g, "\n") !== content) {
         console.error(`Desactualizado: ${path.relative(root, dest)}`);
         stale++;
       }
