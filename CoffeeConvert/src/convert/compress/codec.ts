@@ -55,24 +55,55 @@ export function hasAlpha(r: Raster): boolean {
   return false;
 }
 
+type Lienzo = OffscreenCanvas | HTMLCanvasElement;
+
+/** OffscreenCanvas si existe; si no (WebKitGTK antiguo en Linux), un canvas del documento. */
+function lienzo(w: number, h: number): Lienzo {
+  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+const ctx2d = (c: Lienzo) => c.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+async function aImagen(bytes: Uint8Array, mime: string): Promise<CanvasImageSource & { width: number; height: number }> {
+  const blob = new Blob([bytes as BlobPart], { type: mime });
+  if (typeof createImageBitmap !== "undefined") return createImageBitmap(blob);
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Códec del navegador (WebView de la app). */
 export const browserCodec: Codec = {
   async decode(bytes, mime) {
-    const bmp = await createImageBitmap(new Blob([bytes as BlobPart], { type: mime }));
-    const c = new OffscreenCanvas(bmp.width, bmp.height);
-    const g = c.getContext("2d")!;
-    g.drawImage(bmp, 0, 0);
-    bmp.close();
-    const img = g.getImageData(0, 0, c.width, c.height);
-    return { width: img.width, height: img.height, data: img.data };
+    const img = await aImagen(bytes, mime);
+    const c = lienzo(img.width, img.height);
+    const g = ctx2d(c);
+    g.drawImage(img, 0, 0);
+    if ("close" in img && typeof img.close === "function") img.close();
+    const d = g.getImageData(0, 0, c.width, c.height);
+    return { width: d.width, height: d.height, data: d.data };
   },
   encodeJpeg: (r, q) => encode(r, "image/jpeg", q),
   encodePng: (r) => encode(r, "image/png"),
 };
 
 async function encode(r: Raster, type: string, quality?: number): Promise<Uint8Array> {
-  const c = new OffscreenCanvas(r.width, r.height);
-  c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(r.data), r.width, r.height), 0, 0);
-  const blob = await c.convertToBlob({ type, quality });
+  const c = lienzo(r.width, r.height);
+  ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(r.data), r.width, r.height), 0, 0);
+  const blob =
+    c instanceof HTMLCanvasElement
+      ? await new Promise<Blob | null>((res) => c.toBlob(res, type, quality))
+      : await c.convertToBlob({ type, quality });
+  if (!blob) throw new Error("No se pudo codificar la imagen.");
   return new Uint8Array(await blob.arrayBuffer());
 }

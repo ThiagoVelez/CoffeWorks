@@ -116,6 +116,18 @@ try {
   paso("un límite inválido da un mensaje claro");
 
   assert.deepEqual(errores, []);
+
+  // WebView sin OffscreenCanvas (WebKitGTK antiguo en Linux): debe seguir funcionando.
+  const v = await nav.newPage();
+  await v.addInitScript(() => { delete window.OffscreenCanvas; });
+  await v.goto(URL_APP);
+  await v.click('[data-tool="compress"]');
+  await v.setInputFiles("[data-file-input]", [{ name: "foto.png", mimeType: "image/png", buffer: b }]);
+  await v.click("[data-run]");
+  await v.waitForSelector("[data-informe], [data-error]", { timeout: 60000 });
+  assert.equal(await v.locator("[data-error]").count(), 0, await v.locator("[data-error]").allTextContents().then(String));
+  assert.ok(Number(await v.locator("[data-informe]").getAttribute("data-despues")) < b.length / 2);
+  paso("funciona también sin OffscreenCanvas");
 } finally {
   await nav.close();
   vite?.kill();
