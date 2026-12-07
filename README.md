@@ -270,9 +270,10 @@ También existen `--install-all` y `--uninstall-all`.
 
 **CoffeeConvert** (verde azulado) — convertir y organizar documentos, sin subir nada a internet:
 
+- *Comprimir*: PDF, Word, PowerPoint, Excel, OpenDocument y fotos (JPG, PNG, WebP) hasta el **límite por archivo que pida tu plataforma** (Classroom, Moodle, Teams…), escrito libremente en MB. Prueba de menos a más y entrega el primer paso que cabe: solo achica y recomprime las fotos de dentro hasta una resolución que se sigue viendo igual; el texto, las tablas y los dibujos no se tocan (en PDF el texto sigue nítido y seleccionable). Si no cabe sin pérdida visible lo dice y ofrece *Comprimir más (se notará un poco)*. Cada archivo muestra antes → después, si cabe, y avisa de videos o audios que no se pueden comprimir. Nunca entrega un archivo dañado ni más pesado que el original.
 - *Desde PDF*: a **PowerPoint** (editable: el texto en cajas sobre el diseño de la página, con sus colores, negritas y tamaños; o fiel, cada página como imagen), a **Word** (párrafos en orden de lectura, columna por columna, con títulos), a **Excel** (filas y columnas por posición), a imagen (PNG o JPG) y a texto.
 - *Hacia PDF*: imágenes (PNG, JPG, WebP, GIF, BMP, SVG), texto, Markdown, HTML y CSV maquetados en A4; y Word, Excel, PowerPoint, OpenDocument, RTF y EPUB con el complemento *Motor de conversión (LibreOffice)*.
-- *Organizar PDF*: unir, dividir por rangos («1-3, 5, 8-»), rotar, quitar o reordenar páginas, comprimir (básica o fuerte), numerar páginas y marca de agua.
+- *Organizar PDF*: unir, dividir por rangos («1-3, 5, 8-»), rotar, quitar o reordenar páginas, numerar páginas y marca de agua.
 - *OCR*: texto de PDF escaneados o fotos, con el complemento de revisión del PDF original (Tesseract).
 - *Desde LaTeX*: a PDF (complemento *Motor LaTeX*), a Word, a HTML y a Markdown (complemento *Pandoc*). Para un PDF con figuras, agrega el `.tex` y sus imágenes juntos.
 - *Desde Markdown*: a Word, a HTML y a LaTeX (complemento *Pandoc*); a PDF sigue en *Hacia PDF*.

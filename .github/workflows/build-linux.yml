@@ -67,7 +67,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
 
-      - name: Pruebas de CoffeeConvert (conversiones y organizar PDF)
+      - name: Pruebas de CoffeeConvert (conversiones, organizar y comprimir)
         working-directory: CoffeeConvert
         run: |
           npm ci --no-audit --no-fund
