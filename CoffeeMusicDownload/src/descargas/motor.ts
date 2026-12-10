@@ -51,7 +51,7 @@ const escritorio: Motor = {
   },
   async info(url) {
     try {
-      return leerInfo(await invoke<string>("core_addon_run", { id: "ytdlp", args: argsInfo(url), input: null }));
+      return leerInfo(await invoke<string>("core_addon_run", { id: "ytdlp", args: argsInfo(url), input: null }), url);
     } catch (e) {
       throw new Error(mensajeError(String(e instanceof Error ? e.message : e)));
     }
@@ -102,6 +102,8 @@ const escritorio: Motor = {
 
 const DEMO: Info = {
   tipo: "playlist",
+  fuente: "youtube",
+  album: false,
   titulo: "Fiesta de fin de año",
   elementos: [
     { id: "a1", url: "https://www.youtube.com/watch?v=a1", titulo: "Canción de apertura", duracion: 215, autor: "Banda Ejemplo", disponible: true },
@@ -109,6 +111,20 @@ const DEMO: Info = {
     { id: "a3", url: "https://www.youtube.com/watch?v=a3", titulo: "[Private video]", duracion: null, disponible: false },
     { id: "a4", url: "https://www.youtube.com/watch?v=a4-falla", titulo: "Tema que falla", duracion: 240, autor: "Otra banda", disponible: true },
     { id: "a5", url: "https://www.youtube.com/watch?v=a5", titulo: "Cierre de la noche", duracion: 301, autor: "Otra banda", disponible: true },
+  ],
+};
+
+/** Álbum de YouTube Music tal como lo da yt-dlp (canales «… - Topic», título «Album - …»); pasa por leerInfo. */
+const CRUDO_ALBUM = {
+  _type: "playlist",
+  id: "OLAK5uy_demo",
+  title: "Album - Café de madrugada",
+  uploader: "Banda Ejemplo - Topic",
+  entries: [
+    { id: "m1", url: "https://music.youtube.com/watch?v=m1", title: "Primer sorbo", duration: 198, channel: "Banda Ejemplo - Topic" },
+    { id: "m2", url: "https://music.youtube.com/watch?v=m2", title: "Molienda lenta", duration: 224, channel: "Banda Ejemplo - Topic" },
+    { id: "m3", url: "https://music.youtube.com/watch?v=m3", title: "Espresso a dúo", duration: 176, channel: "Banda Ejemplo - Topic", artists: ["Banda Ejemplo", "Invitada"] },
+    { id: "m4", url: "https://music.youtube.com/watch?v=m4", title: "Última taza", duration: 263, channel: "Banda Ejemplo - Topic" },
   ],
 };
 
@@ -124,8 +140,9 @@ const simulado: Motor = {
   async info(url) {
     await new Promise((r) => setTimeout(r, 150));
     if (/error/.test(url)) throw new Error(mensajeError("ERROR: [youtube] x: Video unavailable"));
+    if (/^https:\/\/music\.youtube\.com\//.test(url)) return leerInfo(JSON.stringify(CRUDO_ALBUM), url);
     if (/list=/.test(url)) return DEMO;
-    return { tipo: "video", titulo: "Video de ejemplo", elementos: [{ id: "v1", url, titulo: "Video de ejemplo", duracion: 95, autor: "Canal", disponible: true }] };
+    return { tipo: "video", fuente: "youtube", album: false, titulo: "Video de ejemplo", elementos: [{ id: "v1", url, titulo: "Video de ejemplo", duracion: 95, autor: "Canal", fuente: "youtube", disponible: true }] };
   },
   carpetas: async () => ({ musica: "/home/demo/Música", videos: "/home/demo/Videos" }),
   elegirCarpeta: async () => "/home/demo/Escritorio",

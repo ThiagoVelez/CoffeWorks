@@ -1,6 +1,6 @@
 // Argumentos de yt-dlp: información de un enlace y descarga de un elemento.
 
-import type { Opciones } from "./tipos";
+import type { Fuente, Opciones } from "./tipos";
 
 export const argsInfo = (url: string) => ["-J", "--flat-playlist", "--no-warnings", url];
 
@@ -19,7 +19,28 @@ const PROGRESO = [
   "--no-simulate",
 ];
 
-export function argsDescarga(item: { url: string }, o: Opciones, salida: string, ffmpegDir: string): string[] {
+/**
+ * Si falta el artista, yt-dlp guarda el canal; en YouTube Music es «Artista - Topic».
+ * Esto deja el artista (o, si no hay, el canal) sin « - Topic». Si no hay ninguno, no cambia nada.
+ */
+export const ARTISTA_SIN_TOPIC = ["--parse-metadata", "%(artist,uploader|)s:(?P<artist>.+?)(?: - Topic)?$"];
+
+/**
+ * Carátula cuadrada para YouTube Music: la miniatura es la portada del álbum con franjas a los
+ * lados (16:9); se pasa a JPG y se recorta al centro. yt-dlp separa el valor de --ppa como una
+ * línea de comandos (shlex), por eso las comillas dobles: así ffmpeg recibe el filtro con sus
+ * comillas simples y las comas no lo parten. Va en un solo argumento porque no hay shell.
+ * Solo se usa en YouTube Music: en videos normales la miniatura es una imagen 16:9 de verdad
+ * y recortarla cortaría texto o caras.
+ */
+export const CARATULA_CUADRADA = [
+  "--convert-thumbnails",
+  "jpg",
+  "--ppa",
+  `ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf crop="'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'"`,
+];
+
+export function argsDescarga(item: { url: string; fuente?: Fuente }, o: Opciones, salida: string, ffmpegDir: string): string[] {
   const formato =
     o.formato === "mp4"
       ? [
@@ -28,6 +49,7 @@ export function argsDescarga(item: { url: string }, o: Opciones, salida: string,
           "--merge-output-format",
           "mp4",
           "--embed-metadata",
+          ...ARTISTA_SIN_TOPIC,
         ]
       : [
           "-f",
@@ -37,7 +59,9 @@ export function argsDescarga(item: { url: string }, o: Opciones, salida: string,
           o.formato,
           ...(o.formato === "mp3" ? ["--audio-quality", `${o.calidad}K`] : []),
           "--embed-thumbnail",
+          ...(item.fuente === "youtube-music" ? CARATULA_CUADRADA : []),
           "--embed-metadata",
+          ...ARTISTA_SIN_TOPIC,
         ];
   return [...PROGRESO, ...formato, "--no-playlist", "--windows-filenames", "--ffmpeg-location", ffmpegDir, "-o", salida, item.url];
 }

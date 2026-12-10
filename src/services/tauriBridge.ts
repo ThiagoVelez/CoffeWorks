@@ -266,7 +266,7 @@ const WEB_CATALOG: SuiteApp[] = [
     subtitle: "Notas, wikis y bases de datos",
     description:
       "Notas, wikis y bases de datos en páginas hechas de bloques: escribe con «/», crea subpáginas, tablas con vistas de tablero, lista y calendario, y plantillas.",
-    version: "v1.0",
+    version: "v1.1",
     installed: true,
     available: true,
     size_mb: 0,
@@ -313,7 +313,7 @@ const WEB_CATALOG: SuiteApp[] = [
     name: "CoffeeMusicDownload",
     subtitle: "Descarga música y videos para escucharlos sin internet",
     description:
-      "Pega el enlace de una canción, un video o una playlist de YouTube y descárgalos en MP3, M4A o MP4 con su carátula. Las playlists van a su propia carpeta con las canciones numeradas; cola con progreso, cancelar y reintentar. Necesita internet y el complemento «Motor de descargas yt-dlp».",
+      "Pega el enlace de una canción, un video, un álbum o una playlist de YouTube o YouTube Music y descárgalos en MP3, M4A o MP4 con su carátula. Las playlists van a su propia carpeta con las canciones numeradas; cola con progreso, cancelar y reintentar. Necesita internet y el complemento «Motor de descargas yt-dlp».",
     version: "v1.0",
     installed: true,
     available: true,

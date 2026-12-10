@@ -17,7 +17,7 @@ Suite ofimática de escritorio para Windows, de código abierto y sin conexión.
 | **CoffeeDataBase** | Bases de datos | `.cdb` (SQLite) | SQLite (`.db`, `.sqlite`); importa Excel, CSV y `.accdb`/`.mdb` | Excel, CSV, script SQL, informes, Access (`.accdb`/`.mdb`, con complemento) |
 | **CoffeeEdit** *(Multimedia)* | Editor de video | `.ccm` | Video (MP4, WebM, MOV, MKV), audio e imágenes | Video MP4/WebM |
 | **CoffeeLive** *(Multimedia)* | Grabación y transmisión en directo | `.clv` | Pantalla, cámara, imágenes y videos como fuentes | Grabaciones MP4/WebM, transmisión RTMP/SRT |
-| **CoffeeMusicDownload** *(Multimedia)* | Descarga canciones, playlists y videos de YouTube para escucharlos sin internet (necesita internet para descargar) | — | Enlaces de YouTube | MP3, M4A, MP4 |
+| **CoffeeMusicDownload** *(Multimedia)* | Descarga canciones, álbumes, playlists y videos de YouTube y YouTube Music para escucharlos sin internet (necesita internet para descargar) | — | Enlaces de YouTube y YouTube Music | MP3, M4A, MP4 |
 | **CoffeeUI/UX** *(Desarrollador)* | Diseño de interfaces y prototipos | `.cux` | Diseños; imágenes para insertar | PNG, JPG, SVG, PDF, HTML/CSS |
 | **CoffeeUML** *(Desarrollador)* | Modelado UML y diagramas | `.cuml` | Modelos; scripts SQL (`CREATE TABLE`) | PNG, SVG, PDF, Java, C#, TypeScript, Python, SQL, Mermaid, PlantUML |
 | **CoffeePhoto** *(Ilustración)* | Edición de imágenes y retoque | `.cph` | PNG, JPG, WebP, BMP, GIF; RAW (con complemento) | PNG, JPG, WebP, PDF, capas en ZIP |

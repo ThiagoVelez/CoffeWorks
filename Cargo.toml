@@ -35,7 +35,7 @@ members = [
 ]
 
 [workspace.package]
-version = "2.20.0"
+version = "2.21.0"
 authors = ["CoffeeWorks OpenSource Team"]
 edition = "2021"
 

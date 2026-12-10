@@ -83,6 +83,25 @@ try {
   await p.waitForFunction(() => document.querySelectorAll('[data-tarea][data-estado="listo"]').length === 3, null, { timeout: 30000 });
   paso("reintentar una cancelada la descarga");
 
+  assert.equal(await p.locator("[data-fuente]").count(), 0);
+  await p.fill("[data-url]", "music.youtube.com/playlist?list=OLAK5uy_demo&si=rastreo");
+  await p.click("[data-buscar]");
+  await p.waitForSelector('[data-fuente="youtube-music"]');
+  assert.match(await p.locator("[data-etiqueta]").textContent(), /Álbum · 4 canciones/);
+  assert.equal(await p.locator("[data-resultado] h2").textContent(), "Café de madrugada");
+  assert.equal(await p.locator("[data-autor]").textContent(), "Banda Ejemplo");
+  assert.equal(await p.locator("[data-elemento]").count(), 4);
+  const lista = await p.locator("[data-elemento]").allTextContents();
+  assert.ok(lista.every((t) => !/Topic/.test(t)), lista.join(" | "));
+  assert.match(lista[2], /Banda Ejemplo, Invitada/);
+  await p.click('[data-formato="mp3"]');
+  await p.click("[data-descargar]");
+  await p.waitForFunction(() => document.querySelectorAll('[data-tarea][data-estado="listo"]').length === 7, null, { timeout: 30000 });
+  const rutasAlbum = await p.locator('[data-tarea][data-estado="listo"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-ruta")));
+  assert.ok(rutasAlbum.some((r) => r.startsWith("/home/demo/Música/Café de madrugada/04 - ")), rutasAlbum.join(" | "));
+  paso("álbum de YouTube Music: insignia, «Álbum · 4 canciones», artistas sin «Topic» y descarga en su carpeta");
+  if (captura) await p.screenshot({ path: `${captura}/musica-youtube-music.png` });
+
   assert.deepEqual(errores, []);
 } finally {
   await nav.close();

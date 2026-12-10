@@ -1,4 +1,4 @@
-// CoffeeMusicDownload: descarga canciones, playlists y videos para escucharlos sin internet.
+// CoffeeMusicDownload: descarga canciones, álbumes, playlists y videos de YouTube y YouTube Music para escucharlos sin internet.
 // Usa los complementos yt-dlp y FFmpeg; cada canción es un trabajo de la cola.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { DialogHost, toast } from "./studio/Dialogs";
 import { appWindow, isTauri } from "./studio/desktop";
 import { ThemeSwitch } from "./theme/ThemeSwitch";
 import { argsDescarga, carpetaPlaylist, plantillaSalida } from "./descargas/argumentos";
+import { normalizarEnlace } from "./descargas/enlaces";
 import { enlaceValido } from "./descargas/errores";
 import { motor } from "./descargas/motor";
 import { leerProgreso } from "./descargas/progreso";
@@ -112,7 +113,7 @@ export const App: React.FC = () => {
     setBuscando(true);
     setInfo(null);
     try {
-      const i = await motor.info(/^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`);
+      const i = await motor.info(normalizarEnlace(url));
       setInfo(i);
       setMarcados(new Set(i.elementos.filter((e) => e.disponible).map((e) => e.id)));
     } catch (e) {
@@ -197,7 +198,7 @@ export const App: React.FC = () => {
         {Logo}
         <div data-tauri-drag-region className="flex flex-col leading-tight">
           <span className="font-bold text-[15px]">CoffeeMusicDownload</span>
-          <span className="text-[11px] text-[#7a6670]">Canciones, playlists y videos para escuchar sin internet</span>
+          <span className="text-[11px] text-[#7a6670]">Canciones, álbumes y playlists de YouTube y YouTube Music para escuchar sin internet</span>
         </div>
         <div data-tauri-drag-region className="flex-1" />
         {listo && (
@@ -229,7 +230,7 @@ export const App: React.FC = () => {
                 <Download size={20} style={{ color: ACENTO }} />
                 <div className="flex-1 min-w-[16rem] text-sm">
                   <p className="font-semibold">Falta el motor de descargas</p>
-                  <p className="text-[#7a6670]">Se instala una sola vez: yt-dlp (18 MB), que baja de YouTube, y FFmpeg (90 MB), que convierte a MP3 y MP4.</p>
+                  <p className="text-[#7a6670]">Se instala una sola vez: yt-dlp (18 MB), que baja de YouTube y YouTube Music, y FFmpeg (90 MB), que convierte a MP3 y MP4.</p>
                 </div>
                 <button type="button" disabled={instalando} onClick={() => void instalar()} className="h-10 px-5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2" style={{ background: ACENTO }} data-instalar>
                   {instalando && <Loader2 size={15} className="animate-spin" />} Instalar
@@ -239,13 +240,13 @@ export const App: React.FC = () => {
 
             <div className="rounded-2xl bg-white border border-[#ecdfe4] p-5 flex flex-col gap-3">
               <h1 className="text-xl font-bold">¿Qué quieres descargar?</h1>
-              <p className="text-sm text-[#7a6670]">Pega el enlace de una canción, un video o una playlist completa.</p>
+              <p className="text-sm text-[#7a6670]">Pega el enlace de una canción, un álbum, un video o una playlist completa de YouTube o YouTube Music.</p>
               <div className="flex gap-2">
                 <input
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void buscar()}
-                  placeholder="https://www.youtube.com/playlist?list=…"
+                  placeholder="https://music.youtube.com/playlist?list=…  o  https://www.youtube.com/…"
                   className="flex-1 min-w-0 h-11 rounded-xl border border-[#e2d2d9] bg-white px-3 text-sm outline-none focus:border-[#c2255c]"
                   data-url
                 />
@@ -270,15 +271,31 @@ export const App: React.FC = () => {
               <div className="rounded-2xl bg-white border border-[#ecdfe4] p-5 flex flex-col gap-4" data-resultado>
                 <div className="flex items-start gap-3">
                   {info.miniatura ? (
-                    <img src={info.miniatura} alt="" className="w-28 h-16 rounded-lg object-cover bg-[#f6eef1]" />
+                    <img src={info.miniatura} alt="" className={`${info.fuente === "youtube-music" ? "w-16" : "w-28"} h-16 rounded-lg object-cover bg-[#f6eef1]`} />
                   ) : (
                     <span className="w-11 h-11 rounded-xl grid place-items-center shrink-0" style={{ background: "#fbe7ee", color: ACENTO }}>
                       {info.tipo === "playlist" ? <ListMusic size={20} /> : <Music2 size={20} />}
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] uppercase tracking-wider font-bold text-[#9a8790]">{info.tipo === "playlist" ? `Playlist · ${info.elementos.length} elementos` : "Canción o video"}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[11px] uppercase tracking-wider font-bold text-[#9a8790]" data-etiqueta>
+                        {info.tipo === "playlist"
+                          ? info.album
+                            ? `Álbum · ${info.elementos.length} ${info.elementos.length === 1 ? "canción" : "canciones"}`
+                            : `Playlist · ${info.elementos.length} elementos`
+                          : info.fuente === "youtube-music"
+                            ? "Canción"
+                            : "Canción o video"}
+                      </p>
+                      {info.fuente === "youtube-music" && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "#fbe7ee", color: ACENTO }} data-fuente="youtube-music">
+                          YouTube Music
+                        </span>
+                      )}
+                    </div>
                     <h2 className="font-bold truncate">{info.titulo}</h2>
+                    {info.autor && <p className="text-sm text-[#7a6670] truncate" data-autor>{info.autor}</p>}
                   </div>
                 </div>
 
