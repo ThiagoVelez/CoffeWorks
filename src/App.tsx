@@ -238,7 +238,7 @@ export const App: React.FC = () => {
       ];
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col antialiased">
+    <div className="min-h-screen bg-white text-[#2c1b12] flex flex-col antialiased">
       <TitleBar
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         version={suiteInfo?.version ?? APP_VERSION}
