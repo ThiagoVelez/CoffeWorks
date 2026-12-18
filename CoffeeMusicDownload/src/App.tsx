@@ -5,9 +5,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ClipboardPaste,
   Download,
   FolderOpen,
+  ListChecks,
   ListMusic,
   Loader2,
   Minus,
@@ -19,7 +21,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { DialogHost, toast } from "./studio/Dialogs";
+import { askConfirm, DialogHost, toast } from "./studio/Dialogs";
 import { appWindow, isTauri } from "./studio/desktop";
 import { ThemeSwitch } from "./theme/ThemeSwitch";
 import { argsDescarga, carpetaPlaylist, plantillaSalida } from "./descargas/argumentos";
@@ -46,6 +48,8 @@ const CALIDADES: Record<Formato, { value: string; label: string }[]> = {
 };
 
 type Estado = "espera" | "descargando" | "convirtiendo" | "listo" | "error" | "cancelado";
+
+const enCurso = (estado: Estado) => estado === "espera" || estado === "descargando" || estado === "convirtiendo";
 
 interface Tarea {
   key: string;
@@ -75,7 +79,13 @@ export const App: React.FC = () => {
   const [carpetas, setCarpetas] = useState({ musica: "", videos: "" });
   const [carpetaPropia, setCarpetaPropia] = useState<string | null>(null);
   const [tareas, setTareas] = useState<Tarea[]>([]);
+  /** Descargas marcadas para cancelar; null cuando no se está eligiendo. */
+  const [paraCancelar, setParaCancelar] = useState<Set<string> | null>(null);
+  const [menuCancelar, setMenuCancelar] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const activa = useRef<string | null>(null);
+  /** Cancelada justo cuando arrancaba, antes de que el motor tuviera el trabajo. */
+  const cancelarAlArrancar = useRef<string | null>(null);
   const actualizado = useRef(false);
 
   const carpeta = carpetaPropia ?? (opciones.formato === "mp4" ? carpetas.videos : carpetas.musica);
@@ -172,6 +182,10 @@ export const App: React.FC = () => {
     void (async () => {
       try {
         const args = argsDescarga(t.elemento, t.opciones, t.salida, await motor.ffmpegDir());
+        if (cancelarAlArrancar.current === t.key) {
+          cambiar(t.key, { estado: "cancelado", fraccion: null });
+          return;
+        }
         const r = await motor.descargar(t.key, args, (valor) => {
           const p = leerProgreso(valor);
           if (!p) return;
@@ -184,13 +198,80 @@ export const App: React.FC = () => {
         cambiar(t.key, { estado: "error", mensaje: e instanceof Error ? e.message : String(e) });
       } finally {
         activa.current = null;
+        cancelarAlArrancar.current = null;
         setTareas((ts) => [...ts]);
       }
     })();
   }, [tareas, cambiar]);
 
-  const pendientes = tareas.filter((t) => t.estado === "espera" || t.estado === "descargando" || t.estado === "convirtiendo").length;
+  const pendientes = tareas.filter((t) => enCurso(t.estado)).length;
   const hechas = tareas.filter((t) => t.estado === "listo").length;
+
+  /**
+   * Cancela varias descargas a la vez. Las que esperan se marcan canceladas en el mismo paso, así la
+   * cola no arranca la siguiente cuando se detiene la que está bajando.
+   */
+  const cancelarVarias = useCallback((keys: Set<string>) => {
+    setTareas((ts) => ts.map((t) => (keys.has(t.key) && t.estado === "espera" ? { ...t, estado: "cancelado", fraccion: null } : t)));
+    if (activa.current && keys.has(activa.current)) {
+      cancelarAlArrancar.current = activa.current;
+      void motor.cancelar(activa.current);
+    }
+  }, []);
+
+  const cancelarTodas = async () => {
+    setMenuCancelar(false);
+    const keys = new Set(tareas.filter((t) => enCurso(t.estado)).map((t) => t.key));
+    if (!keys.size) return;
+    const ok = await askConfirm({
+      title: "Cancelar todas las descargas",
+      message: keys.size === 1 ? "Se detiene la descarga que queda en la cola." : `Se detienen las ${keys.size} descargas que quedan en la cola. Las que ya están listas no se borran.`,
+      confirmLabel: "Cancelar todas",
+      cancelLabel: "Seguir descargando",
+      danger: true,
+    });
+    if (!ok) return;
+    cancelarVarias(keys);
+    setParaCancelar(null);
+    toast(keys.size === 1 ? "Descarga cancelada" : `${keys.size} descargas canceladas`, "info");
+  };
+
+  const elegirParaCancelar = () => {
+    setMenuCancelar(false);
+    setParaCancelar(new Set());
+  };
+
+  // Solo cuentan las marcadas que siguen en curso (una pudo terminar mientras se elegía).
+  const marcadasCancelar = paraCancelar ? tareas.filter((t) => enCurso(t.estado) && paraCancelar.has(t.key)) : [];
+
+  const cancelarMarcadas = () => {
+    if (!marcadasCancelar.length) return;
+    cancelarVarias(new Set(marcadasCancelar.map((t) => t.key)));
+    toast(marcadasCancelar.length === 1 ? "Descarga cancelada" : `${marcadasCancelar.length} descargas canceladas`, "info");
+    setParaCancelar(null);
+  };
+
+  // Sin nada en curso no hay qué cancelar: se cierran el menú y la selección.
+  useEffect(() => {
+    if (pendientes) return;
+    setMenuCancelar(false);
+    setParaCancelar(null);
+  }, [pendientes]);
+
+  // El menú se cierra al hacer clic fuera o con Escape.
+  useEffect(() => {
+    if (!menuCancelar) return;
+    const fuera = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuCancelar(false);
+    };
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setMenuCancelar(false);
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("mousedown", fuera);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [menuCancelar]);
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#f8f5f6] text-[#2a1d22]" data-app="coffeemusicdownload">
@@ -401,17 +482,81 @@ export const App: React.FC = () => {
           </section>
 
           <aside className="rounded-2xl bg-white border border-[#ecdfe4] p-4 flex flex-col gap-3 lg:sticky lg:top-6" data-cola>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
               <h2 className="font-semibold text-sm">Descargas</h2>
-              <span className="text-xs text-[#9a8790]">{tareas.length ? `${hechas} listas${pendientes ? ` · ${pendientes} en curso` : ""}` : ""}</span>
+              <span className="flex-1 text-xs text-[#9a8790]">{tareas.length ? `${hechas} listas${pendientes ? ` · ${pendientes} en curso` : ""}` : ""}</span>
+              {pendientes > 0 && !paraCancelar && (
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setMenuCancelar((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={menuCancelar}
+                    className="h-8 px-2.5 rounded-lg border border-[#e2d2d9] text-xs font-semibold flex items-center gap-1 hover:bg-[#f6eef1]"
+                    data-menu-cancelar
+                  >
+                    Cancelar <ChevronDown size={13} />
+                  </button>
+                  {menuCancelar && (
+                    <div role="menu" className="absolute right-0 top-9 z-10 w-60 rounded-xl border border-[#ecdfe4] bg-white shadow-lg p-1 flex flex-col">
+                      <button type="button" role="menuitem" onClick={elegirParaCancelar} className="flex items-center gap-2 px-3 h-9 rounded-lg text-sm text-left hover:bg-[#f6eef1]" data-elegir-cancelar>
+                        <ListChecks size={15} className="text-[#7a6670]" /> Elegir cuáles cancelar
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => void cancelarTodas()} className="flex items-center gap-2 px-3 h-9 rounded-lg text-sm text-left text-red-700 hover:bg-red-50" data-cancelar-todas>
+                        <X size={15} /> Cancelar todas ({pendientes})
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+            {paraCancelar && (
+              <div className="rounded-xl border border-[#f0c8d6] bg-[#fdf1f5] p-3 flex flex-col gap-2 text-xs" data-seleccion-cancelar>
+                <p className="text-[#5d4a52]">Marca las descargas que quieres cancelar.</p>
+                <div className="flex items-center gap-3 text-[#7a6670]">
+                  <span>
+                    {marcadasCancelar.length} de {pendientes} marcadas
+                  </span>
+                  <button type="button" className="underline" onClick={() => setParaCancelar(new Set(tareas.filter((t) => enCurso(t.estado)).map((t) => t.key)))}>
+                    Marcar todas
+                  </button>
+                  <button type="button" className="underline" onClick={() => setParaCancelar(new Set())}>
+                    Ninguna
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={!marcadasCancelar.length}
+                    onClick={cancelarMarcadas}
+                    className="h-9 px-4 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40"
+                    data-cancelar-marcadas
+                  >
+                    Cancelar {marcadasCancelar.length ? marcadasCancelar.length : ""}
+                  </button>
+                  <button type="button" onClick={() => setParaCancelar(null)} className="h-9 px-4 rounded-lg border border-[#e2d2d9] bg-white font-semibold" data-volver>
+                    Volver
+                  </button>
+                </div>
+              </div>
+            )}
             {!tareas.length && <p className="text-sm text-[#9a8790] py-6 text-center">Aquí aparecerán tus descargas.</p>}
             <ul className="flex flex-col gap-2 max-h-[calc(100vh-13rem)] overflow-auto">
               {tareas.map((t) => (
                 <TareaFila
                   key={t.key}
                   t={t}
-                  onCancelar={() => (t.estado === "espera" ? cambiar(t.key, { estado: "cancelado" }) : void motor.cancelar(t.key))}
+                  marcada={paraCancelar && enCurso(t.estado) ? paraCancelar.has(t.key) : null}
+                  onMarcar={(v) =>
+                    setParaCancelar((m) => {
+                      if (!m) return m;
+                      const n = new Set(m);
+                      if (v) n.add(t.key);
+                      else n.delete(t.key);
+                      return n;
+                    })
+                  }
+                  onCancelar={() => cancelarVarias(new Set([t.key]))}
                   onReintentar={() => cambiar(t.key, { estado: "espera", mensaje: "", fraccion: null })}
                   onAbrir={() => void motor.abrir(t.carpeta)}
                 />
@@ -439,11 +584,27 @@ const TEXTO: Record<Estado, string> = {
   cancelado: "Cancelada",
 };
 
-const TareaFila: React.FC<{ t: Tarea; onCancelar: () => void; onReintentar: () => void; onAbrir: () => void }> = ({ t, onCancelar, onReintentar, onAbrir }) => {
-  const enCurso = t.estado === "espera" || t.estado === "descargando" || t.estado === "convirtiendo";
+const TareaFila: React.FC<{
+  t: Tarea;
+  /** null: no se está eligiendo qué cancelar (o la descarga ya terminó). */
+  marcada: boolean | null;
+  onMarcar: (v: boolean) => void;
+  onCancelar: () => void;
+  onReintentar: () => void;
+  onAbrir: () => void;
+}> = ({ t, marcada, onMarcar, onCancelar, onReintentar, onAbrir }) => {
+  const Fila = marcada === null ? "div" : "label";
   return (
-    <li className="rounded-xl border border-[#f0e6ea] p-3 flex flex-col gap-1.5 text-sm" data-tarea data-estado={t.estado} data-ruta={t.ruta}>
-      <div className="flex items-center gap-2">
+    <li
+      className={`rounded-xl border p-3 flex flex-col gap-1.5 text-sm ${marcada ? "border-[#f0c8d6] bg-[#fdf1f5]" : "border-[#f0e6ea]"}`}
+      data-tarea
+      data-estado={t.estado}
+      data-ruta={t.ruta}
+    >
+      <Fila className={`flex items-center gap-2 ${marcada === null ? "" : "cursor-pointer"}`}>
+        {marcada !== null && (
+          <input type="checkbox" checked={marcada} onChange={(e) => onMarcar(e.target.checked)} style={{ accentColor: ACENTO }} aria-label={`Marcar «${t.elemento.titulo}» para cancelar`} data-marcar-cancelar />
+        )}
         {t.estado === "listo" ? (
           <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
         ) : t.estado === "error" ? (
@@ -457,7 +618,7 @@ const TareaFila: React.FC<{ t: Tarea; onCancelar: () => void; onReintentar: () =
           {t.elemento.titulo}
         </span>
         <span className="text-[10px] uppercase font-bold text-[#9a8790]">{t.opciones.formato}</span>
-      </div>
+      </Fila>
       {(t.estado === "descargando" || t.estado === "convirtiendo") && (
         <div className="h-1.5 rounded-full bg-[#f4e6ec] overflow-hidden">
           <div className={`h-full transition-all ${t.fraccion === null ? "w-1/3 animate-pulse" : ""}`} style={{ width: t.fraccion === null ? undefined : `${Math.round(t.fraccion * 100)}%`, background: ACENTO }} />
@@ -469,7 +630,7 @@ const TareaFila: React.FC<{ t: Tarea; onCancelar: () => void; onReintentar: () =
           {t.estado === "descargando" && t.fraccion !== null && ` ${Math.round(t.fraccion * 100)} %`}
           {t.estado === "error" && <span className="block text-red-700">{t.mensaje}</span>}
         </span>
-        {enCurso && (
+        {enCurso(t.estado) && marcada === null && (
           <button type="button" onClick={onCancelar} className="underline" data-cancelar>
             Cancelar
           </button>
