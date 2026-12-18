@@ -102,6 +102,50 @@ try {
   paso("álbum de YouTube Music: insignia, «Álbum · 4 canciones», artistas sin «Topic» y descarga en su carpeta");
   if (captura) await p.screenshot({ path: `${captura}/musica-youtube-music.png` });
 
+  // Cancelar varias a la vez: elegir cuáles, o todas.
+  const contar = (estado) => p.locator(`[data-tarea][data-estado="${estado}"]`).count();
+  const enCola = () => p.evaluate(() => document.querySelectorAll('[data-tarea][data-estado="espera"], [data-tarea][data-estado="descargando"], [data-tarea][data-estado="convirtiendo"]').length);
+  const listosAntes = await contar("listo");
+  await p.fill("[data-url]", "https://www.youtube.com/playlist?list=PL123");
+  await p.click("[data-buscar]");
+  await p.waitForSelector("[data-resultado]");
+  await p.click("[data-descargar]");
+  await p.click("[data-menu-cancelar]");
+  await p.click("[data-elegir-cancelar]");
+  await p.waitForSelector("[data-seleccion-cancelar]");
+  const casillas = p.locator('[data-tarea][data-estado="espera"] [data-marcar-cancelar]');
+  assert.equal(await casillas.count(), 3);
+  await casillas.nth(1).check();
+  await casillas.nth(2).check();
+  assert.match(await p.locator("[data-cancelar-marcadas]").textContent(), /Cancelar 2/);
+  if (captura) await p.screenshot({ path: `${captura}/musica-elegir-cancelar.png` });
+  await p.click("[data-cancelar-marcadas]");
+  await p.waitForSelector("[data-seleccion-cancelar]", { state: "detached" });
+  assert.equal(await contar("cancelado"), 2);
+  await p.waitForFunction(() => !document.querySelector('[data-tarea][data-estado="espera"], [data-tarea][data-estado="descargando"], [data-tarea][data-estado="convirtiendo"]'), null, { timeout: 30000 });
+  assert.equal(await contar("listo"), listosAntes + 2);
+  assert.equal(await contar("cancelado"), 2);
+  paso("elegir cuáles cancelar: las marcadas se cancelan y las demás siguen bajando");
+
+  await p.click("[data-descargar]");
+  assert.equal(await enCola(), 4);
+  await p.click("[data-menu-cancelar]");
+  assert.match(await p.locator("[data-cancelar-todas]").textContent(), /Cancelar todas \(4\)/);
+  if (captura) await p.screenshot({ path: `${captura}/musica-menu-cancelar.png` });
+  await p.click("[data-cancelar-todas]");
+  await p.getByRole("button", { name: "Seguir descargando" }).click();
+  assert.equal(await enCola(), 4);
+  await p.click("[data-menu-cancelar]");
+  await p.click("[data-cancelar-todas]");
+  await p.getByRole("button", { name: "Cancelar todas", exact: true }).click();
+  await p.waitForFunction(() => !document.querySelector('[data-tarea][data-estado="espera"], [data-tarea][data-estado="descargando"], [data-tarea][data-estado="convirtiendo"]'), null, { timeout: 5000 });
+  await p.waitForTimeout(1500);
+  assert.equal(await enCola(), 0);
+  assert.equal(await contar("cancelado"), 6);
+  assert.equal(await contar("listo"), listosAntes + 2);
+  assert.equal(await p.locator("[data-menu-cancelar]").count(), 0);
+  paso("cancelar todas pide confirmación y detiene la cola entera sin tocar las listas");
+
   assert.deepEqual(errores, []);
 } finally {
   await nav.close();
